@@ -8,7 +8,7 @@
 
 ```bash
 PYTHON_BIN=/mnt/cephfs/hot-small/dsyan/anaconda3/bin/python
-EXECUTE_MACHINE=hengshan  # 改为已获准计算、可访问共享环境的在线节点
+EXECUTE_MACHINE=hengshan  # 也可选择获准使用且在线的 shanfenggu 或 tiandipi
 
 PERSONAL_ROOT="/mnt/cephfs/$(id -un)"
 mkdir -p "$PERSONAL_ROOT"
@@ -23,6 +23,8 @@ printf '本次示例目录：%s\n' "$DEMO_ROOT"
 ```
 
 账号须有共享目录的读写权限；无法创建目录时联系管理员。示例直接调用共享 Python，自己的项目若需要 Conda 激活，可参考 [Python 教程](../../Python/README.md)。
+
+提交前请确认[目标节点状态和共享存储挂载](../../servers/README.md)。
 
 ## 2. 提交作业
 

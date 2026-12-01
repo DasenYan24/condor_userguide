@@ -75,7 +75,7 @@ python -m pip install numpy
 python -c 'import numpy; print(numpy.__file__)'
 ```
 
-**注意**：集群中有 3090 和 4090 不同型号的 GPU，安装的包可能对 GPU 型号有要求。
+集群包含 RTX 3090、RTX 4090、H200 NVL 和 RTX 5090。安装 PyTorch 或 CUDA 扩展时，请核对软件包对目标 GPU 和驱动的支持。
 
 ## 使用步骤
 
@@ -107,7 +107,7 @@ chmod +x run.sh
 
 修改 `test.submit` 文件中的参数：
 
-- `initialdir` - 修改为提交节点上的项目路径；启用传输后，程序实际从执行节点的临时目录启动
+- `initialdir` - 默认使用提交命令所在的项目目录。启用传输后，程序从执行节点的临时目录启动
 - `request_GPUs` - 如需要 GPU，设置数量
 - `request_CPUs` - 设置所需的 CPU 数量
 - `transfer_input_files` - 列出所有需要传输的文件
@@ -115,7 +115,7 @@ chmod +x run.sh
 
 ### 4. 提交作业
 
-先进入 `initialdir` 指定的项目目录，创建日志目录后再提交：
+进入 `Python` 项目目录，创建日志目录后提交。
 
 ```bash
 mkdir -p logs
@@ -146,7 +146,7 @@ condor_submit test.submit
 Requirements = (TARGET.Machine=="hengshan")
 ```
 
-检查作业输出中的 `Python executable:` 是否指向期望的 `hot-small` 环境，以及是否输出 `python is ok!`。一次成功只验证该执行节点；计划运行的目标节点逐一验证后，再按需要放宽节点限制。
+检查输出中的 `Python executable:` 和 `python is ok!`，并在计划使用的节点逐一验证。GPU 项目还需用同一环境运行小型 GPU 作业，确认设备识别和计算正常。
 
 ### 短作业优化
 

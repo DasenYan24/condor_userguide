@@ -9,13 +9,13 @@ taishan 的 GPU 分为两类：
 
 **测试阶段（手动调试）**：使用 GPU 6、7、8 或 9
 
-**提交作业（HTCondor）**：不要手动指定物理 GPU；作业里使用 GPU 0（HTCondor 会把分配到的 GPU 映射成 0）
+提交 GPU 作业时，使用 `request_gpus` 申请卡数。HTCondor 通过 `CUDA_VISIBLE_DEVICES` 分配设备，程序从可见设备 `0` 开始访问。
 
 ## 集群说明
 
 本集群采用 HTCondor 作为作业调度系统，用于高吞吐量任务的统一调度与资源管理。
 
-整个集群由多台 GPU 计算服务器和共享存储服务器组成。用户在提交节点（taishan）提交任务后，HTCondor 会根据资源可用性和作业需求自动将任务分发到合适的计算节点执行。
+在获准登录的 `taishan` 或 `huashan` 提交作业后，HTCondor 会根据作业需求和资源情况选择执行节点。
 
 ### 常用命令
 
@@ -47,19 +47,21 @@ taishan 的 GPU 分为两类：
 
 ## 集群硬件资源
 
-服务器信息已按 2026-07-20 资产清单更新。公开文档仅记录业务访问所需信息，不收录带外管理地址、账号或凭据。完整的配置、磁盘和挂载信息见[服务器资源清单](./servers/README.md)。
+节点状态核对于 2026-12-01。硬件配置、磁盘和挂载信息见[服务器资源清单](./servers/README.md)。
 
-### HTCondor 纳管节点
+### HTCondor 节点与接入状态
 
 | 服务器 | 业务 IP | 位置 | 状态 |
 | ------ | ------- | ---- | ---- |
 | taishan | `192.168.62.221` | 6C209C，柜 17，12U-15U | 已纳管 |
 | huashan | `192.168.62.191` | 6C209C，柜 17，2U-5U | 已纳管 |
 | hengshan | `192.168.62.192` | 6C209C，柜 17，7U-10U | 已纳管 |
-| tianshuisong | `192.168.62.187` | 6C209C，柜 16，9U-12U | 已纳管，设备离线 |
-| shuitianxu | `192.168.62.188` | 6C209C，柜 16，14U-17U | 已纳管 |
+| tianshuisong | `192.168.62.187` | 6C209C，柜 16，9U-12U | 已登记，暂无执行槽 |
+| shuitianxu | `192.168.62.188` | 6C209C，柜 16，14U-17U | 已登记，暂无执行槽 |
 | ditiantai | `192.168.62.189` | 6C209C，柜 16，19U-22U | 已纳管 |
 | shanshuimeng | `192.168.62.190` | 6C209C，柜 16，24U-27U | 已纳管 |
+| shanfenggu | `192.168.62.181` | 6C209C，柜 15，2U-7U | 已纳管 |
+| tiandipi | `192.168.62.194` | 6C209C，柜 18，3U-8U | 已纳管 |
 
 ### 共享存储
 
@@ -86,12 +88,7 @@ taishan 的 GPU 分为两类：
 
 ## 使用规范
 
-我们的集群使用 HTCondor 来管理所有用户的任务和硬件资源。
-
-所有用户都统一在任务提交节点：taishan 提交任务，所提交的任务会被 HTCondor 分发到集群中的所有机器。
-
-> 注意：
-> 不要在 taishan 的 0-5 GPU 上手动调试，否则会与 HTCondor 集群任务冲突。
+纳管 GPU 通过 HTCondor 申请。手动调试请使用管理员开放的节点和预留 GPU。SSH 登录及作业内调试权限由管理员配置。
 
 ## Condor 系统
 
@@ -99,9 +96,23 @@ taishan 的 GPU 分为两类：
 
 ### 提交资源说明
 
-- 如果是纯 CPU 任务，不使用 GPU，需要把 submit 文件中的 `request_GPUs = 1` 去掉。
-- 集群当前默认资源配比是 `1 GPU : 2 CPU`。
-- 如果你需要 `1 GPU` 搭配更多 CPU，请联系我，我可以单独给你配置。
+- 使用 `request_cpus`、`request_memory` 和 `request_gpus` 申请资源。纯 CPU 作业可省略 `request_gpus` 或设为 `0`。
+- 使用 `condor_status -gpus -compact` 查看 GPU 型号、总数和空闲数。查询指定节点的执行槽：
+
+  ```bash
+  condor_status -constraint 'Machine == "shanfenggu" || Machine == "tiandipi"' \
+    -af Machine Name State Activity GPUs TotalSlotGPUs
+  ```
+
+- 在提交文件中使用 `requirements` 指定节点，使用 `require_gpus` 筛选 GPU。以下示例申请 `shanfenggu` 的一张 H200 NVL：
+
+  ```condor
+  request_gpus = 1
+  requirements = (TARGET.Machine == "shanfenggu")
+  require_gpus = (Capability == 9.0)
+  ```
+
+  申请 `tiandipi` 的 RTX 5090 时，将节点名改为 `tiandipi`，计算能力改为 `12.0`。已有节点约束时，用 `&&` 合并。作业等待时可用 `condor_q -better-analyze <作业号>` 查看匹配原因。[HTCondor GPU 作业文档](https://htcondor.readthedocs.io/en/24.x/users-manual/submitting-a-job.html#jobs-that-require-gpus)
 
 ### 运行示例
 

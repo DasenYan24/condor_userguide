@@ -12,6 +12,8 @@
 
 提交目录也可以放在共享存储上；即使代码已经共享，`should_transfer_files = YES` 仍会传输指定文件的副本。共享路径需要在目标执行节点挂载，且作业账号有访问权限，见[挂载范围](../servers/README.md#共享存储映射)。
 
+`shanfenggu` 的 `/mnt/lab0` 位于本机 NVMe。多节点共用的文件可放在 `/mnt/cephfs`。
+
 ## 2. 路径怎么写
 
 以下按 `should_transfer_files = YES`、启动脚本没有执行 `cd` 的情况说明：

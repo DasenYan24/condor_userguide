@@ -3,8 +3,10 @@ executable = x.run
 requestMemory = 1024
 request_GPUs = 1
 +SHORT_JOB=true
-# Requirements = CUDACapability > 6.0
+# 默认 x.run 包含 sm_86 设备代码，适用于 RTX 3090 和 RTX 4090。
+require_gpus = (Capability == 8.6 || Capability == 8.9)
 # Requirements = (TARGET.Machine=="taishan") || (TARGET.Machine=="huashan") || (TARGET.Machine=="hengshan")
+# 定向 shanfenggu 或 tiandipi 前按 README 重新编译，并使用相应的 require_gpus。
 
 Log        = logs/job_$(Cluster).$(Process).log
 Output     = logs/job_$(Cluster).$(Process).out
@@ -14,7 +16,7 @@ should_transfer_files = YES
 when_to_transfer_output = ON_EXIT
 transfer_input_files = x.run
 #transfer_executable = false
-initialdir = /mnt/lab1/dsyan/tmp/userguide/C
+initialdir = .
 
 Arguments = 10
 Queue

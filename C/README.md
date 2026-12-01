@@ -24,13 +24,13 @@
 make
 ```
 
-这将生成可执行文件 `x.run`。
+默认编译生成适用于 RTX 3090 和 RTX 4090 的 `x.run`。其他显卡的编译方式见 [CUDA 能力要求](#cuda-能力要求)。
 
 ### 3. 创建提交文件
 
-修改 `job.submit` 文件中的以下参数：
+在 `C` 项目目录中修改 `job.submit` 的参数。
 
-- `initialdir` - 修改为您的项目路径
+- `initialdir` - 默认使用提交命令所在的项目目录
 - `request_GPUs` - 设置所需的 GPU 数量
 - `requestMemory` - 设置所需的内存大小（MB）
 - `Arguments` - 设置传递给程序的参数
@@ -38,6 +38,7 @@ make
 ### 4. 提交作业
 
 ```bash
+mkdir -p logs
 csub job.submit
 ```
 
@@ -65,17 +66,13 @@ cq -l <jobid>
 
 ### GPU 使用规范
 
-1. **测试阶段**：在 taishan 上测试时，必须使用 GPU 6、7、8 或 9：
+1. 在 `taishan` 手动测试时，用 `CUDA_VISIBLE_DEVICES` 选择一张预留卡，例如物理 GPU 6。
 
-   ```cuda
-   cudaSetDevice(6);  // 或 7、8、9
+   ```bash
+   CUDA_VISIBLE_DEVICES=6 ./x.run 10
    ```
 
-2. **提交作业时**：必须将 GPU 设置改为 0，让 HTCondor 自动分配：
-
-   ```cuda
-   cudaSetDevice(0);
-   ```
+2. 提交作业时，由 HTCondor 设置 `CUDA_VISIBLE_DEVICES`。单卡程序使用可见设备 `0`，多卡程序按可见设备数依次访问。
 
 ### 短作业优化
 
@@ -89,7 +86,7 @@ cq -l <jobid>
 
 ### 指定运行节点
 
-如果需要在特定节点运行，可以在 `job.submit` 中设置：
+用 `requirements` 指定节点，保留与程序匹配的 `require_gpus`。提交前可[查询节点状态](../readme.md#提交资源说明)。
 
 ```
 Requirements = (TARGET.Machine=="taishan") || (TARGET.Machine=="huashan")
@@ -97,11 +94,33 @@ Requirements = (TARGET.Machine=="taishan") || (TARGET.Machine=="huashan")
 
 ### CUDA 能力要求
 
-如果程序需要特定的 CUDA 计算能力：
+针对目标显卡重新编译，并在 `job.submit` 中替换原有的 GPU 条件。编译需要使用支持对应架构的 CUDA Toolkit。
 
+| 节点 | GPU | 编译架构 | `require_gpus` |
+| --- | --- | --- | --- |
+| shanfenggu | H200 NVL | `sm_90` | `Capability == 9.0` |
+| tiandipi | RTX 5090 | `sm_120` | `Capability == 12.0` |
+
+例如，为 H200 NVL 编译：
+
+```bash
+make FLAGS='-O3 -gencode arch=compute_90,code=sm_90'
 ```
-Requirements = CUDACapability > 6.0
+
+在提交文件中设置：
+
+```condor
+requirements = (TARGET.Machine == "shanfenggu")
+require_gpus = (Capability == 9.0)
 ```
+
+为 RTX 5090 编译：
+
+```bash
+make FLAGS='-O3 -gencode arch=compute_120,code=sm_120'
+```
+
+将提交文件中的节点改为 `tiandipi`，GPU 条件改为 `Capability == 12.0`。跨架构程序可包含各目标设备代码或兼容的 PTX，编译后应在目标节点验证。[NVIDIA Hopper 兼容性指南](https://docs.nvidia.com/cuda/hopper-compatibility-guide/) · [NVIDIA Blackwell 兼容性指南](https://docs.nvidia.com/cuda/blackwell-compatibility-guide/)
 
 ## 故障排查
 

@@ -5,6 +5,7 @@ log                     = logs/job_$(ClusterId).log
 
 # Requirements = (TARGET.Machine=="taishan") || (TARGET.Machine=="huashan") || (TARGET.Machine=="hengshan")
 # Requirements = (TARGET.Machine=="hengshan")
+# requirements = (TARGET.Machine == "shanfenggu")
 
 Universe   = vanilla  
 +SHORT_JOB=true  
@@ -13,7 +14,7 @@ transfer_input_files    = test.py
 when_to_transfer_output = ON_EXIT  
 #request_GPUs = 1  
 request_CPUs = 1  
-initialdir = /mnt/lab1/dsyan/tmp/userguide/Python
+initialdir = .
   
 arguments               = $(ClusterId)$(ProcId)  
 queue

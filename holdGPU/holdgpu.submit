@@ -6,7 +6,7 @@ request_GPUs = 1
 request_CPUs = 1
 requestMemory = 3024
 
-# 指定运行的机器（修改为您想要的机器名）
+# 提交前用 condor_status -gpus -compact 查看在线节点。
 Requirements = (TARGET.Machine=="taishan")
 
 # 可选的机器列表：
@@ -17,6 +17,8 @@ Requirements = (TARGET.Machine=="taishan")
 # Requirements = (TARGET.Machine=="shuitianxu")
 # Requirements = (TARGET.Machine=="tianshuisong")
 # Requirements = (TARGET.Machine=="ditiantai")
+# Requirements = (TARGET.Machine=="tiandipi")
+# Requirements = (TARGET.Machine=="shanfenggu")
 
 # 日志文件
 Log        = logs/job_$(Cluster).$(Process).log
@@ -31,6 +33,6 @@ when_to_transfer_output = ON_EXIT
 Arguments = 300
 
 # 初始目录
-initialdir = /mnt/lab1/dsyan/tmp/userguide/holdGPU
+initialdir = .
 
 Queue
